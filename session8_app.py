@@ -629,7 +629,7 @@ if "active_tab" not in st.session_state:
 st.markdown(
     """
     <div class="hero-card">
-        <h2 style="margin:0;">🎵 <ruby>第<rt>だい</rt></ruby>8<ruby>回<rt>かい</rt></ruby> <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティ（90<ruby>分<rt>ふん</rt></ruby><ruby>演習<rt>えんしゅう</rt></ruby>）</h2>
+        <h2 style="margin:0;">🎵 <ruby>第<rt>だい</rt></ruby>8<ruby>回<rt>かい</rt></ruby> <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティ<ruby>演習<rt>えんしゅう</rt></ruby></h2>
         <p style="margin:0.35rem 0 0 0;">
             <ruby>介護福祉士<rt>かいごふくしし</rt></ruby><ruby>養成<rt>ようせい</rt></ruby><ruby>課程<rt>かてい</rt></ruby> 1<ruby>年次<rt>ねんじ</rt></ruby> ｜
             <ruby>童謡<rt>どうよう</rt></ruby>・<ruby>唱歌<rt>しょうか</rt></ruby>『ふるさと』＆ リズム<ruby>体操<rt>たいそう</rt></ruby> ワーク・<ruby>確認<rt>かくにん</rt></ruby>テスト
