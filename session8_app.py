@@ -772,7 +772,6 @@ if st.session_state.active_tab == "tab1":
             <strong>【<ruby>本日<rt>ほんじつ</rt></ruby>のスケジュール】</strong><br>
             1. <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティの<ruby>目的<rt>もくてき</rt></ruby>・<ruby>効果<rt>こうか</rt></ruby>（<ruby>心<rt>こころ</rt></ruby>と<ruby>体<rt>からだ</rt></ruby>の<ruby>刺激<rt>しげき</rt></ruby>・<ruby>情緒<rt>じょうちょ</rt></ruby><ruby>安定<rt>あんてい</rt></ruby>）<br>
             2. <ruby>童謡<rt>どうよう</rt></ruby>・<ruby>唱歌<rt>しょうか</rt></ruby>『ふるさと』の<ruby>視聴<rt>しちょう</rt></ruby>と<ruby>歌唱<rt>かしょう</rt></ruby>（<ruby>歌詞<rt>かし</rt></ruby>の<ruby>背景<rt>はいけい</rt></ruby>にある<ruby>日本<rt>にほん</rt></ruby>の<ruby>情景<rt>じょうけい</rt></ruby>を<ruby>写真<rt>しゃしん</rt></ruby>で<ruby>理解<rt>りかい</rt></ruby>）<br>
-#            3. <strong>50〜80<ruby>分<rt>ふん</rt></ruby></strong>：<ruby>手<rt>て</rt></ruby><ruby>作<rt>づく</rt></ruby>り<ruby>楽器<rt>がっき</rt></ruby>・タンバリンを<ruby>用<rt>もち</rt></ruby>いたリズム<ruby>体操<rt>たいそう</rt></ruby>（<ruby>安全<rt>あんぜん</rt></ruby><ruby>確認<rt>かくにん</rt></ruby>・<ruby>声<rt>こえ</rt></ruby>かけ<ruby>演習<rt>えんしゅう</rt></ruby>）<br>
             3. <ruby>確認<rt>かくにん</rt></ruby>テスト・<ruby>振<rt>ふ</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>り（PDCAサイクル）と Google Classroom <ruby>提出<rt>ていしゅつ</rt></ruby>
         </div>
         """,
