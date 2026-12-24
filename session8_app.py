@@ -785,12 +785,12 @@ if st.session_state.active_tab == "tab1":
             unsafe_allow_html=True,
         )
         st.markdown(
-            "<small><ruby>写真<rt>しゃしん</rt></ruby>を<ruby>見<rt>み</rt></ruby>て<ruby>感<rt>かん</rt></ruby>じた<ruby>日本<rt>にほん</rt></ruby>の<ruby>風景<rt>ふうけい</rt></ruby>や、<ruby>高齢者<rt>こうれいしゃ</rt></ruby>への<ruby>質問<rt>しつもん</rt></ruby>を<ruby>書<rt>か</rt></ruby>きましょう。</small>",
+            "<small><ruby>写真<rt>しゃしん</rt></ruby>を<ruby>見<rt>み</rt></ruby>て<ruby>感<rt>かん</rt></ruby>じた<ruby>日本<rt>にほん</rt></ruby>の<ruby>風景<rt>ふうけい</rt></ruby>に<ruby>対<rt>たい</rt></ruby>する<ruby>感想<rt>かんそう</rt></ruby>や、<ruby>高齢者<rt>こうれいしゃ</rt></ruby>への<ruby>質問<rt>しつもん</rt></ruby>を<ruby>書<rt>か</rt></ruby>きましょう。</small>",
             unsafe_allow_html=True,
         )
         st.text_area(
             "じょうけいめも",
-            placeholder="例：山や川がきれいですね。子どものころ、よく遊んだ場所はどこですか？",
+            placeholder="",
             height=100,
             key="ws_scene",
             label_visibility="collapsed",
@@ -802,7 +802,7 @@ if st.session_state.active_tab == "tab1":
         )
         st.text_area(
             "がっきとはいりょ",
-            placeholder="例：タンバリンを使用。握力が弱い方には軽い手作りマラカスを用意する。",
+            placeholder="",
             height=90,
             key="ws_instrument",
             label_visibility="collapsed",
@@ -831,7 +831,7 @@ if st.session_state.active_tab == "tab1":
         )
         st.text_area(
             "こえかけふれーず",
-            placeholder="例：はい、右手を上げます。いち、に、さん！疲れたら休んで大丈夫ですよ。",
+            placeholder="",
             height=100,
             key="ws_voice",
             label_visibility="collapsed",
