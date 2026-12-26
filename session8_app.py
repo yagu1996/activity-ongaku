@@ -1,5 +1,4 @@
 import json
-import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -62,32 +61,30 @@ st.markdown(
         color: #111827 !important;
         font-weight: 500 !important;
     }
-    /* ボタン */
+    /* ボタン基本設定 */
     .stButton > button, .stDownloadButton > button, .stLinkButton > a {
         border-radius: 8px !important;
         font-weight: 700 !important;
     }
+    /* 選択状態（primary）ボタン：濃い青背景＋白文字 */
     .stButton > button[kind="primary"],
-    .stButton > button[data-testid="stBaseButton-primary"],
-    .stButton > button[data-testid="baseButton-primary"] {
+    .stButton > button[data-testid="stBaseButton-primary"] {
         background-color: #1d4ed8 !important;
         color: #ffffff !important;
         border: 1.5px solid #1e40af !important;
     }
     .stButton > button[kind="primary"] *,
-    .stButton > button[data-testid="stBaseButton-primary"] *,
-    .stButton > button[data-testid="baseButton-primary"] * {
+    .stButton > button[data-testid="stBaseButton-primary"] * {
         color: #ffffff !important;
     }
     .stButton > button[kind="primary"]:hover,
-    .stButton > button[data-testid="stBaseButton-primary"]:hover,
-    .stButton > button[data-testid="baseButton-primary"]:hover {
+    .stButton > button[data-testid="stBaseButton-primary"]:hover {
         background-color: #1e40af !important;
         color: #ffffff !important;
     }
+    /* 非選択（secondary）・ダウンロード・リンクボタン */
     .stButton > button[kind="secondary"],
     .stButton > button[data-testid="stBaseButton-secondary"],
-    .stButton > button[data-testid="baseButton-secondary"],
     .stDownloadButton > button,
     .stLinkButton > a {
         background-color: #f1f5f9 !important;
@@ -96,7 +93,6 @@ st.markdown(
     }
     .stButton > button[kind="secondary"] *,
     .stButton > button[data-testid="stBaseButton-secondary"] *,
-    .stButton > button[data-testid="baseButton-secondary"] *,
     .stDownloadButton > button *,
     .stLinkButton > a * {
         color: #0f172a !important;
@@ -189,10 +185,16 @@ AUTOSAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 CLASS_OPTIONS = ["26A", "26B", "27A", "27B", "その他"]
 GROUP_OPTIONS = ["個人ワーク", "1班", "2班", "3班", "4班", "5班", "6班", "7班"]
+SAFETY_OPTIONS = [
+    "いすに すわって おこなう（てんとう よぼう）",
+    "くるまいすの ブレーキ・そくていせっちを かくにん",
+    "じぜんの バイタル・かつどうちゅうの こきゅうを かんさつ",
+    "ひとりひとりの ペースに あわせて きゅうけいを とる",
+]
 
 
 def sanitize_id(sid: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9_-]", "", sid.strip())
+    return re.sub(r"[^a-zA-Z0-9_-]", "", (sid or "").strip())
 
 
 def get_autosave_path(sid: str) -> Path | None:
@@ -253,7 +255,7 @@ QUESTIONS = [
             {
                 "key": "D",
                 "html": "<ruby>話<rt>はな</rt></ruby>すことを<ruby>禁止<rt>きんし</rt></ruby>し、<ruby>一人<rt>ひとり</rt></ruby>で<ruby>静<rt>しず</rt></ruby>かに<ruby>楽譜<rt>がくふ</rt></ruby>だけを<ruby>読<rt>よ</rt></ruby>ませる。",
-                "plain": "話すことを禁止し、一人で静かに楽譜だけを<ruby>読<rt>よ</rt></ruby>ませる。",
+                "plain": "話すことを禁止し、一人で静かに楽譜だけを読ませる。",
             },
         ],
         "answer": ["B"],
@@ -425,7 +427,7 @@ QUESTIONS = [
             {
                 "key": "D",
                 "html": "ブレーキを<ruby>外<rt>はず</rt></ruby>して<ruby>車椅子<rt>くるまいす</rt></ruby>を<ruby>動<rt>うご</rt></ruby>かしながら<ruby>演奏<rt>えんそう</rt></ruby>させる。",
-                "plain": "ブレーキを<ruby>外<rt>はず</rt></ruby>して車椅子を動かしながら演奏させる。",
+                "plain": "ブレーキを外して車椅子を動かしながら演奏させる。",
             },
         ],
         "answer": ["A", "B", "C"],
@@ -522,7 +524,7 @@ QUESTIONS = [
             {
                 "key": "C",
                 "html": "<ruby>職員<rt>しょくいん</rt></ruby>の<ruby>好<rt>す</rt></ruby>きな<ruby>曲<rt>きょく</rt></ruby>だけに<ruby>変更<rt>へんこう</rt></ruby>する。",
-                "plain": "職員の好きな曲だけに<ruby>変更<rt>へんこう</rt></ruby>する。",
+                "plain": "職員の好きな曲だけに変更する。",
             },
             {
                 "key": "D",
@@ -618,10 +620,57 @@ GLOSSARY = [
 ]
 
 # ==============================================================================
-# セッション状態初期化
+# 永続セッション状態管理（タブ切り替え・再描画で絶対に消えない設計）
 # ==============================================================================
+WIDGET_TO_SAVED = {
+    "class_choice": ("saved_class_choice", None),
+    "other_class": ("saved_other_class", ""),
+    "group_no": ("saved_group_no", "個人ワーク"),
+    "student_id": ("saved_student_id", ""),
+    "student_name": ("saved_student_name", ""),
+    "ws_scene": ("saved_ws_scene", ""),
+    "ws_instrument": ("saved_ws_instrument", ""),
+    "ws_safety_checks": ("saved_ws_safety_checks", []),
+    "ws_voice": ("saved_ws_voice", ""),
+    "refl_good": ("saved_refl_good", ""),
+    "refl_next": ("saved_refl_next", ""),
+    "glossary_kw": ("saved_glossary_kw", ""),
+}
+for q in QUESTIONS:
+    if q["type"] == "single":
+        WIDGET_TO_SAVED[f"ans_{q['id']}"] = (f"saved_ans_{q['id']}", None)
+    else:
+        for opt_k in ["A", "B", "C", "D"]:
+            WIDGET_TO_SAVED[f"ans_{q['id']}_{opt_k}"] = (f"saved_ans_{q['id']}_{opt_k}", False)
+
+for w_key, (s_key, default_val) in WIDGET_TO_SAVED.items():
+    if s_key not in st.session_state:
+        st.session_state[s_key] = list(default_val) if isinstance(default_val, list) else default_val
+
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "tab1"
+
+
+def snapshot_active_widgets() -> None:
+    """現在画面に存在するすべてのウィジェット値を永続キーへ退避する"""
+    for w_key, (s_key, _) in WIDGET_TO_SAVED.items():
+        if w_key in st.session_state:
+            st.session_state[s_key] = st.session_state[w_key]
+
+
+def restore_widget_if_missing(w_key: str) -> None:
+    """タブ切り替え等でウィジェットが再生成されるときだけ永続キーから復元する"""
+    s_key, _ = WIDGET_TO_SAVED[w_key]
+    if w_key not in st.session_state:
+        val = st.session_state[s_key]
+        st.session_state[w_key] = list(val) if isinstance(val, list) else val
+
+
+def switch_tab(target_tab: str) -> None:
+    """タブ切り替え前に全入力を退避し、rerunなしで安全に切り替える"""
+    snapshot_active_widgets()
+    st.session_state.active_tab = target_tab
+
 
 # ==============================================================================
 # タイトルヘッダー
@@ -629,7 +678,7 @@ if "active_tab" not in st.session_state:
 st.markdown(
     """
     <div class="hero-card">
-        <h2 style="margin:0;">🎵 <ruby>第<rt>だい</rt></ruby>8<ruby>回<rt>かい</rt></ruby> <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティ<ruby> 演習<rt>えんしゅう</rt></ruby></h2>
+        <h2 style="margin:0;">🎵 <ruby>第<rt>だい</rt></ruby>8<ruby>回<rt>かい</rt></ruby> <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティ</h2>
         <p style="margin:0.35rem 0 0 0;">
             <ruby>介護福祉士<rt>かいごふくしし</rt></ruby><ruby>養成<rt>ようせい</rt></ruby><ruby>課程<rt>かてい</rt></ruby> 1<ruby>年次<rt>ねんじ</rt></ruby> ｜
             <ruby>童謡<rt>どうよう</rt></ruby>・<ruby>唱歌<rt>しょうか</rt></ruby>『ふるさと』＆ リズム<ruby>体操<rt>たいそう</rt></ruby> ワーク・<ruby>確認<rt>かくにん</rt></ruby>テスト
@@ -651,17 +700,23 @@ col_s1, col_s2, col_s3, col_s4 = st.columns([1.2, 1.1, 1.2, 1.2])
 
 with col_s1:
     st.markdown("**<ruby>クラス<rt>くらす</rt></ruby><ruby>名<rt>めい</rt></ruby>（<ruby>必須<rt>ひっす</rt></ruby>）**", unsafe_allow_html=True)
+    restore_widget_if_missing("class_choice")
     class_choice = st.selectbox(
         "くらすめい",
         CLASS_OPTIONS,
-        index=None,
         placeholder="えらんでください",
         key="class_choice",
         label_visibility="collapsed",
     )
     other_class = ""
     if class_choice == "その他":
-        other_class = st.text_input("そのた くらすめい", placeholder="例：26C", key="other_class", label_visibility="collapsed")
+        restore_widget_if_missing("other_class")
+        other_class = st.text_input(
+            "そのた くらすめい",
+            placeholder="例：26C",
+            key="other_class",
+            label_visibility="collapsed",
+        )
     class_name = other_class.strip() if class_choice == "その他" else (class_choice or "")
 
 with col_s2:
@@ -669,16 +724,17 @@ with col_s2:
         "**グループ<ruby>番号<rt>ばんごう</rt></ruby>**（<ruby>個人<rt>こじん</rt></ruby>／1〜7<ruby>班<rt>はん</rt></ruby>）",
         unsafe_allow_html=True,
     )
+    restore_widget_if_missing("group_no")
     group_no = st.selectbox(
         "ぐるーぷばんごう",
         GROUP_OPTIONS,
-        index=0,
         key="group_no",
         label_visibility="collapsed",
     )
 
 with col_s3:
     st.markdown("**<ruby>学籍番号<rt>がくせきばんごう</rt></ruby>（<ruby>必須<rt>ひっす</rt></ruby>）**", unsafe_allow_html=True)
+    restore_widget_if_missing("student_id")
     student_id = st.text_input(
         "がくせきばんごう",
         placeholder="9269xxxx",
@@ -688,6 +744,7 @@ with col_s3:
 
 with col_s4:
     st.markdown("**<ruby>氏名<rt>しめい</rt></ruby>（<ruby>必須<rt>ひっす</rt></ruby>）**", unsafe_allow_html=True)
+    restore_widget_if_missing("student_name")
     student_name = st.text_input(
         "しめい",
         placeholder="ニックネーム",
@@ -699,30 +756,40 @@ with col_s4:
 col_r1, col_r2 = st.columns([1.4, 2.6])
 with col_r1:
     if st.button("🔄 ほぞんした データを ふくげんする", use_container_width=True):
-        draft = load_draft(student_id)
+        snapshot_active_widgets()
+        draft = load_draft(st.session_state.get("saved_student_id", ""))
         if draft:
             if draft.get("class_choice") in CLASS_OPTIONS:
+                st.session_state["saved_class_choice"] = draft["class_choice"]
                 st.session_state["class_choice"] = draft["class_choice"]
             if draft.get("other_class") is not None:
+                st.session_state["saved_other_class"] = draft["other_class"]
                 st.session_state["other_class"] = draft["other_class"]
             if draft.get("group_no") in GROUP_OPTIONS:
+                st.session_state["saved_group_no"] = draft["group_no"]
                 st.session_state["group_no"] = draft["group_no"]
-            if draft.get("student_name"):
+            if draft.get("student_name") is not None:
+                st.session_state["saved_student_name"] = draft["student_name"]
                 st.session_state["student_name"] = draft["student_name"]
             for k in ["ws_scene", "ws_instrument", "ws_safety_checks", "ws_voice", "refl_good", "refl_next"]:
                 if k in draft:
-                    st.session_state[k] = draft[k]
+                    st.session_state[f"saved_{k}"] = draft[k]
+                    if k in st.session_state:
+                        st.session_state[k] = draft[k]
             for q in QUESTIONS:
                 qk = f"ans_{q['id']}"
                 if q["type"] == "single" and qk in draft:
-                    st.session_state[qk] = draft[qk]
+                    st.session_state[f"saved_{qk}"] = draft[qk]
+                    if qk in st.session_state:
+                        st.session_state[qk] = draft[qk]
                 elif q["type"] == "multi":
                     for opt_k in ["A", "B", "C", "D"]:
                         mk = f"ans_{q['id']}_{opt_k}"
                         if mk in draft:
-                            st.session_state[mk] = draft[mk]
+                            st.session_state[f"saved_{mk}"] = draft[mk]
+                            if mk in st.session_state:
+                                st.session_state[mk] = draft[mk]
             st.success(f"ふくげん しました（ほぞん じこく：{draft.get('saved_at', '')}）")
-            st.rerun()
         else:
             st.warning("この がくせきばんごう の ほぞんデータは まだありません。")
 
@@ -736,25 +803,41 @@ with col_r2:
 st.divider()
 
 # ==============================================================================
-# 4つのセクション切り替えナビゲーション（ひらがなボタン＋上方ルビ案内）
+# 4つのセクション切り替えナビゲーション（on_clickで入力値を保持したまま遷移）
 # ==============================================================================
 nav1, nav2, nav3, nav4 = st.columns(4)
 with nav1:
-    if st.button("① こうぎ・ワークシート", use_container_width=True, type="primary" if st.session_state.active_tab == "tab1" else "secondary"):
-        st.session_state.active_tab = "tab1"
-        st.rerun()
+    st.button(
+        "① こうぎ・ワークシート",
+        use_container_width=True,
+        type="primary" if st.session_state.active_tab == "tab1" else "secondary",
+        on_click=switch_tab,
+        args=("tab1",),
+    )
 with nav2:
-    if st.button("② かくにんテスト（10もん）", use_container_width=True, type="primary" if st.session_state.active_tab == "tab2" else "secondary"):
-        st.session_state.active_tab = "tab2"
-        st.rerun()
+    st.button(
+        "② かくにんテスト（10もん）",
+        use_container_width=True,
+        type="primary" if st.session_state.active_tab == "tab2" else "secondary",
+        on_click=switch_tab,
+        args=("tab2",),
+    )
 with nav3:
-    if st.button("③ ふりかえり・ていしゅつ", use_container_width=True, type="primary" if st.session_state.active_tab == "tab3" else "secondary"):
-        st.session_state.active_tab = "tab3"
-        st.rerun()
+    st.button(
+        "③ ふりかえり・ていしゅつ",
+        use_container_width=True,
+        type="primary" if st.session_state.active_tab == "tab3" else "secondary",
+        on_click=switch_tab,
+        args=("tab3",),
+    )
 with nav4:
-    if st.button("④ やさしいにほんご ようごしゅう", use_container_width=True, type="primary" if st.session_state.active_tab == "tab4" else "secondary"):
-        st.session_state.active_tab = "tab4"
-        st.rerun()
+    st.button(
+        "④ やさしいにほんご ようごしゅう",
+        use_container_width=True,
+        type="primary" if st.session_state.active_tab == "tab4" else "secondary",
+        on_click=switch_tab,
+        args=("tab4",),
+    )
 
 st.write("")
 
@@ -763,18 +846,7 @@ st.write("")
 # ==============================================================================
 if st.session_state.active_tab == "tab1":
     st.markdown(
-        "### 📖 ① <ruby>講義<rt>こうぎ</rt></ruby>・<ruby>演習<rt>えんしゅう</rt></ruby>ワークシート（90<ruby>分<rt>ふん</rt></ruby>）",
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        """
-        <div class="section-card">
-            <strong>【<ruby>本日<rt>ほんじつ</rt></ruby>のスケジュール】</strong><br>
-            1. <ruby>音楽的<rt>おんがくてき</rt></ruby>アクティビティの<ruby>目的<rt>もくてき</rt></ruby>・<ruby>効果<rt>こうか</rt></ruby>（<ruby>心<rt>こころ</rt></ruby>と<ruby>体<rt>からだ</rt></ruby>の<ruby>刺激<rt>しげき</rt></ruby>・<ruby>情緒<rt>じょうちょ</rt></ruby><ruby>安定<rt>あんてい</rt></ruby>）<br>
-            2. <ruby>童謡<rt>どうよう</rt></ruby>・<ruby>唱歌<rt>しょうか</rt></ruby>『ふるさと』の<ruby>視聴<rt>しちょう</rt></ruby>と<ruby>歌唱<rt>かしょう</rt></ruby>（<ruby>歌詞<rt>かし</rt></ruby>の<ruby>背景<rt>はいけい</rt></ruby>にある<ruby>日本<rt>にほん</rt></ruby>の<ruby>情景<rt>じょうけい</rt></ruby>を<ruby>写真<rt>しゃしん</rt></ruby>で<ruby>理解<rt>りかい</rt></ruby>）<br>
-            3. <ruby>確認<rt>かくにん</rt></ruby>テスト・<ruby>振<rt>ふ</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>り（PDCAサイクル）と Google Classroom <ruby>提出<rt>ていしゅつ</rt></ruby>
-        </div>
-        """,
+        "### 📖 ① <ruby>講義<rt>こうぎ</rt></ruby>・<ruby>演習<rt>えんしゅう</rt></ruby>ワークシート",
         unsafe_allow_html=True,
     )
 
@@ -785,12 +857,12 @@ if st.session_state.active_tab == "tab1":
             unsafe_allow_html=True,
         )
         st.markdown(
-            "<small><ruby>写真<rt>しゃしん</rt></ruby>を<ruby>見<rt>み</rt></ruby>て<ruby>感<rt>かん</rt></ruby>じた<ruby>日本<rt>にほん</rt></ruby>の<ruby>風景<rt>ふうけい</rt></ruby>に<ruby>対<rt>たい</rt></ruby>する<ruby>感想<rt>かんそう</rt></ruby>や、<ruby>高齢者<rt>こうれいしゃ</rt></ruby>への<ruby>質問<rt>しつもん</rt></ruby>を<ruby>書<rt>か</rt></ruby>きましょう。</small>",
+            "<small><ruby>写真<rt>しゃしん</rt></ruby>を<ruby>見<rt>み</rt></ruby>て<ruby>感<rt>かん</rt></ruby>じた<ruby>日本<rt>にほん</rt></ruby>の<ruby>風景<rt>ふうけい</rt></ruby>や、<ruby>高齢者<rt>こうれいしゃ</rt></ruby>への<ruby>質問<rt>しつもん</rt></ruby>を<ruby>書<rt>か</rt></ruby>きましょう。</small>",
             unsafe_allow_html=True,
         )
+        restore_widget_if_missing("ws_scene")
         st.text_area(
             "じょうけいめも",
-            placeholder="",
             height=100,
             key="ws_scene",
             label_visibility="collapsed",
@@ -800,9 +872,9 @@ if st.session_state.active_tab == "tab1":
             "**2. <ruby>使用<rt>しよう</rt></ruby>する<ruby>楽器<rt>がっき</rt></ruby>と<ruby>配慮<rt>はいりょ</rt></ruby>（<ruby>必須<rt>ひっす</rt></ruby>）**",
             unsafe_allow_html=True,
         )
+        restore_widget_if_missing("ws_instrument")
         st.text_area(
             "がっきとはいりょ",
-            placeholder="",
             height=90,
             key="ws_instrument",
             label_visibility="collapsed",
@@ -813,14 +885,10 @@ if st.session_state.active_tab == "tab1":
             "**3. リズム<ruby>体操<rt>たいそう</rt></ruby>の<ruby>安全<rt>あんぜん</rt></ruby>チェック（<ruby>複数<rt>ふくすう</rt></ruby><ruby>選択<rt>せんたく</rt></ruby>）**",
             unsafe_allow_html=True,
         )
+        restore_widget_if_missing("ws_safety_checks")
         st.multiselect(
             "あんぜんちぇっく",
-            [
-                "いすに すわって おこなう（てんとう よぼう）",
-                "くるまいすの ブレーキ・そくていせっちを かくにん",
-                "じぜんの バイタル・かつどうちゅうの こきゅうを かんさつ",
-                "ひとりひとりの ペースに あわせて きゅうけいを とる",
-            ],
+            SAFETY_OPTIONS,
             key="ws_safety_checks",
             label_visibility="collapsed",
         )
@@ -829,9 +897,9 @@ if st.session_state.active_tab == "tab1":
             "**4. やさしい<ruby>日本語<rt>にほんご</rt></ruby>での<ruby>声<rt>こえ</rt></ruby>かけフレーズ（<ruby>必須<rt>ひっす</rt></ruby>）**",
             unsafe_allow_html=True,
         )
+        restore_widget_if_missing("ws_voice")
         st.text_area(
             "こえかけふれーず",
-            placeholder="",
             height=100,
             key="ws_voice",
             label_visibility="collapsed",
@@ -870,12 +938,13 @@ elif st.session_state.active_tab == "tab2":
                 f"<small>▼ <strong>{q['id']}</strong> の<ruby>答<rt>こた</rt></ruby>えを<strong>1つ</strong><ruby>選<rt>えら</rt></ruby>んでください</small>",
                 unsafe_allow_html=True,
             )
+            rk = f"ans_{q['id']}"
+            restore_widget_if_missing(rk)
             st.radio(
                 f"{q['id']}_radio",
                 ["A", "B", "C", "D"],
                 horizontal=True,
-                index=None,
-                key=f"ans_{q['id']}",
+                key=rk,
                 label_visibility="collapsed",
             )
         else:
@@ -886,7 +955,9 @@ elif st.session_state.active_tab == "tab2":
             cols = st.columns(4)
             for c_idx, opt_key in enumerate(["A", "B", "C", "D"]):
                 with cols[c_idx]:
-                    st.checkbox(opt_key, key=f"ans_{q['id']}_{opt_key}")
+                    ck = f"ans_{q['id']}_{opt_key}"
+                    restore_widget_if_missing(ck)
+                    st.checkbox(opt_key, key=ck)
 
 # ==============================================================================
 # ③ 振り返り問題・提出
@@ -901,9 +972,9 @@ elif st.session_state.active_tab == "tab3":
         "**1. <ruby>今日<rt>きょう</rt></ruby>の<ruby>演習<rt>えんしゅう</rt></ruby>で「よくできた点」や「<ruby>利用者<rt>りようしゃ</rt></ruby>の<ruby>笑顔<rt>えがお</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>き<ruby>出<rt>だ</rt></ruby>すコツ」（<ruby>必須<rt>ひっす</rt></ruby>）**",
         unsafe_allow_html=True,
     )
+    restore_widget_if_missing("refl_good")
     st.text_area(
         "ふりかえり1",
-        placeholder="例：写真を見せながら歌うと会話が広がること、間違いを指摘せず笑顔で受け止めることが大切だと学びました。",
         height=100,
         key="refl_good",
         label_visibility="collapsed",
@@ -913,9 +984,9 @@ elif st.session_state.active_tab == "tab3":
         "**2. <ruby>次回<rt>じかい</rt></ruby>（PDCAサイクル）に<ruby>向<rt>む</rt></ruby>けた<ruby>改善点<rt>かいぜんてん</rt></ruby>・<ruby>課題<rt>かだい</rt></ruby>（<ruby>必須<rt>ひっす</rt></ruby>）**",
         unsafe_allow_html=True,
     )
+    restore_widget_if_missing("refl_next")
     st.text_area(
         "ふりかえり2",
-        placeholder="例：もっとゆっくり、大きな声で「1文1指示」を意識してリズム体操を進行したいです。",
         height=100,
         key="refl_next",
         label_visibility="collapsed",
@@ -923,18 +994,20 @@ elif st.session_state.active_tab == "tab3":
 
     st.divider()
 
-    # 未入力項目の厳格チェック
+    snapshot_active_widgets()
+
+    # 未入力項目の厳格チェック（常に永続キーから参照）
     missing_items = []
     if not class_name:
         missing_items.append("<ruby>クラス<rt>くらす</rt></ruby><ruby>名<rt>めい</rt></ruby>")
-    if not student_id.strip():
+    if not st.session_state.get("saved_student_id", "").strip():
         missing_items.append("<ruby>学籍番号<rt>がくせきばんごう</rt></ruby>")
-    if not student_name.strip():
+    if not st.session_state.get("saved_student_name", "").strip():
         missing_items.append("<ruby>氏名<rt>しめい</rt></ruby>")
 
-    ws_scene_val = st.session_state.get("ws_scene", "").strip()
-    ws_inst_val = st.session_state.get("ws_instrument", "").strip()
-    ws_voice_val = st.session_state.get("ws_voice", "").strip()
+    ws_scene_val = st.session_state.get("saved_ws_scene", "").strip()
+    ws_inst_val = st.session_state.get("saved_ws_instrument", "").strip()
+    ws_voice_val = st.session_state.get("saved_ws_voice", "").strip()
     if not (ws_scene_val and ws_inst_val and ws_voice_val):
         missing_items.append("① ワークシート（<ruby>情景<rt>じょうけい</rt></ruby>メモ・<ruby>楽器<rt>がっき</rt></ruby>・<ruby>声<rt>こえ</rt></ruby>かけ）")
 
@@ -942,19 +1015,19 @@ elif st.session_state.active_tab == "tab3":
     current_answers = {}
     for q in QUESTIONS:
         if q["type"] == "single":
-            v = st.session_state.get(f"ans_{q['id']}")
+            v = st.session_state.get(f"saved_ans_{q['id']}")
             current_answers[q["id"]] = [v] if v else []
         else:
             current_answers[q["id"]] = [
-                k for k in ["A", "B", "C", "D"] if st.session_state.get(f"ans_{q['id']}_{k}", False)
+                k for k in ["A", "B", "C", "D"] if st.session_state.get(f"saved_ans_{q['id']}_{k}", False)
             ]
         if not current_answers[q["id"]]:
             unanswered_qs.append(q["id"])
     if unanswered_qs:
         missing_items.append(f"② <ruby>確認<rt>かくにん</rt></ruby>テスト<ruby>未解答<rt>みかいとう</rt></ruby>（{', '.join(unanswered_qs)}）")
 
-    refl_good_val = st.session_state.get("refl_good", "").strip()
-    refl_next_val = st.session_state.get("refl_next", "").strip()
+    refl_good_val = st.session_state.get("saved_refl_good", "").strip()
+    refl_next_val = st.session_state.get("saved_refl_next", "").strip()
     if not (refl_good_val and refl_next_val):
         missing_items.append("③ <ruby>振<rt>ふ</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>り<ruby>問題<rt>もんだい</rt></ruby>")
 
@@ -971,7 +1044,6 @@ elif st.session_state.active_tab == "tab3":
             unsafe_allow_html=True,
         )
     else:
-        # 採点および提出用テキストの生成
         score = 0
         test_lines = []
         results_detail = []
@@ -986,7 +1058,7 @@ elif st.session_state.active_tab == "tab3":
             chosen = " / ".join(f"{k}:{opt_map[k]}" for k in u_ans)
             test_lines.append(f"[{q['id']}] {'○ 正解' if is_ok else '× 不正解'} | 選択: {', '.join(u_ans)} ({chosen})")
 
-        safety_list = st.session_state.get("ws_safety_checks", [])
+        safety_list = st.session_state.get("saved_ws_safety_checks", [])
         report_lines = [
             "==================================================",
             "第8回 音楽的アクティビティ 演習・確認テスト提出",
@@ -994,8 +1066,8 @@ elif st.session_state.active_tab == "tab3":
             f"提出日時: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
             f"クラス名: {class_name}",
             f"グループ番号: {group_no}",
-            f"学籍番号: {student_id.strip()}",
-            f"氏名: {student_name.strip()}",
+            f"学籍番号: {st.session_state.get('saved_student_id', '').strip()}",
+            f"氏名: {st.session_state.get('saved_student_name', '').strip()}",
             f"確認テストスコア: {score} / 100 点",
             "",
             "【1. ワークシート記録】",
@@ -1097,6 +1169,7 @@ elif st.session_state.active_tab == "tab4":
         "**キーワード<ruby>検索<rt>けんさく</rt></ruby>**（<ruby>例<rt>れい</rt></ruby>：<code>ふるさと</code>、<code>バイタル</code>、<code>PDCA</code>）",
         unsafe_allow_html=True,
     )
+    restore_widget_if_missing("glossary_kw")
     kw = st.text_input(
         "ようごけんさく",
         placeholder="けんさくしたい ことば を にゅうりょく",
@@ -1125,25 +1198,28 @@ elif st.session_state.active_tab == "tab4":
             )
 
 # ==============================================================================
-# 学籍番号キーでの自動保存実行
+# 常に最新値を永続キーへ同期＆学籍番号キーでの自動保存実行
 # ==============================================================================
-if sanitize_id(student_id):
+snapshot_active_widgets()
+
+sid_val = st.session_state.get("saved_student_id", "")
+if sanitize_id(sid_val):
     draft_data = {
-        "class_choice": st.session_state.get("class_choice"),
-        "other_class": st.session_state.get("other_class", ""),
-        "group_no": st.session_state.get("group_no", "個人ワーク"),
-        "student_name": st.session_state.get("student_name", ""),
-        "ws_scene": st.session_state.get("ws_scene", ""),
-        "ws_instrument": st.session_state.get("ws_instrument", ""),
-        "ws_safety_checks": st.session_state.get("ws_safety_checks", []),
-        "ws_voice": st.session_state.get("ws_voice", ""),
-        "refl_good": st.session_state.get("refl_good", ""),
-        "refl_next": st.session_state.get("refl_next", ""),
+        "class_choice": st.session_state.get("saved_class_choice"),
+        "other_class": st.session_state.get("saved_other_class", ""),
+        "group_no": st.session_state.get("saved_group_no", "個人ワーク"),
+        "student_name": st.session_state.get("saved_student_name", ""),
+        "ws_scene": st.session_state.get("saved_ws_scene", ""),
+        "ws_instrument": st.session_state.get("saved_ws_instrument", ""),
+        "ws_safety_checks": st.session_state.get("saved_ws_safety_checks", []),
+        "ws_voice": st.session_state.get("saved_ws_voice", ""),
+        "refl_good": st.session_state.get("saved_refl_good", ""),
+        "refl_next": st.session_state.get("saved_refl_next", ""),
     }
     for q in QUESTIONS:
         if q["type"] == "single":
-            draft_data[f"ans_{q['id']}"] = st.session_state.get(f"ans_{q['id']}")
+            draft_data[f"ans_{q['id']}"] = st.session_state.get(f"saved_ans_{q['id']}")
         else:
             for opt_k in ["A", "B", "C", "D"]:
-                draft_data[f"ans_{q['id']}_{opt_k}"] = st.session_state.get(f"ans_{q['id']}_{opt_k}", False)
-    save_draft(student_id, draft_data)
+                draft_data[f"ans_{q['id']}_{opt_k}"] = st.session_state.get(f"saved_ans_{q['id']}_{opt_k}", False)
+    save_draft(sid_val, draft_data)
